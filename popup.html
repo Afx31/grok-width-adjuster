@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Grok Width</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Grok width</h1>
+      <label class="switch">
+        <input id="enabled" type="checkbox" />
+        <span id="switch-label">On</span>
+      </label>
+    </header>
+    <p id="readout">100%</p>
+    <p id="hint">Full width of the chat section.</p>
+    <input id="width" type="range" min="40" max="100" step="1" value="100" aria-label="Chat width percent" />
+    <div class="presets" role="group" aria-label="Width presets">
+      <button type="button" data-width="70">70%</button>
+      <button type="button" data-width="80">80%</button>
+      <button type="button" data-width="90">90%</button>
+      <button type="button" data-width="100">100%</button>
+    </div>
+    <p id="status" class="note"></p>
+    <script src="popup.js"></script>
+  </body>
+</html>

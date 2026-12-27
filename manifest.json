@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Grok Width Adjuster",
+  "version": "1.0.1",
+  "description": "Widen Grok chat and Grok reply sections from the center.",
+  "permissions": ["storage", "scripting", "activeTab"],
+  "host_permissions": ["https://grok.com/*", "https://www.grok.com/*"],
+  "action": {
+    "default_title": "Grok chat width",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://grok.com/*", "https://www.grok.com/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_start"
+    }
+  ]
+}

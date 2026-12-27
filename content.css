@@ -1,0 +1,25 @@
+html[data-gwa="on"] #grok-content-area,
+html[data-gwa="on"] #grok-content-area *,
+html[data-gwa="on"] .gwa-root,
+html[data-gwa="on"] .gwa-root * {
+  --grok-page-max-width: var(--gwa-px) !important;
+}
+
+html[data-gwa="on"] [data-gwa-col] {
+  width: min(100%, var(--gwa-px)) !important;
+  max-width: min(100%, var(--gwa-px)) !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+
+html[data-gwa="on"] [data-gwa-bubble="fill"] {
+  max-width: 100% !important;
+}
+
+html[data-gwa="on"] [data-gwa-bubble="section"] {
+  max-width: min(100%, var(--gwa-px)) !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
