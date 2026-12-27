@@ -6,8 +6,6 @@ const enabledInput = document.getElementById("enabled");
 const switchLabel = document.getElementById("switch-label");
 const widthInput = document.getElementById("width");
 const readout = document.getElementById("readout");
-const hint = document.getElementById("hint");
-const status = document.getElementById("status");
 const presets = document.querySelectorAll("[data-width]");
 
 let pushTimer = 0;
@@ -19,20 +17,12 @@ function clamp(value) {
   return Math.min(MAX, Math.max(MIN, n));
 }
 
-function insetText(width) {
-  if (width >= 100) return "Full width of the chat section.";
-  const inset = (100 - width) / 2;
-  const label = Number.isInteger(inset) ? String(inset) : inset.toFixed(1);
-  return label + "% in from the left and right.";
-}
-
 function paint(enabled, width) {
   enabledInput.checked = enabled;
-  switchLabel.textContent = enabled ? "On" : "Off";
+  switchLabel.textContent = enabled ? "Enabled" : "Disabled";
   widthInput.value = String(width);
   widthInput.disabled = !enabled;
   readout.textContent = width + "%";
-  hint.textContent = insetText(width);
   document.body.dataset.off = enabled ? "0" : "1";
   presets.forEach((button) => {
     button.setAttribute("aria-pressed", button.dataset.width === String(width) ? "true" : "false");
@@ -48,11 +38,8 @@ function remember(enabled, width) {
 
 async function push(next) {
   try {
-    const res = await chrome.runtime.sendMessage({ type: "gwa-push", ...next });
-    status.textContent = res && res.applied ? "Applied to this chat." : "Open a grok.com chat to apply.";
-  } catch {
-    status.textContent = "Open a grok.com chat to apply.";
-  }
+    await chrome.runtime.sendMessage({ type: "gwa-push", ...next });
+  } catch {}
 }
 
 function flush() {
