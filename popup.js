@@ -11,6 +11,7 @@ const status = document.getElementById("status");
 const presets = document.querySelectorAll("[data-width]");
 
 let pushTimer = 0;
+let latest = null;
 
 function clamp(value) {
   const n = Math.round(Number(value));
@@ -39,41 +40,35 @@ function paint(enabled, width) {
   });
 }
 
-function isGrok(url) {
+function remember(enabled, width) {
+  latest = { enabled, width: clamp(width), at: Date.now() };
+  chrome.storage.local.set(latest);
+  return latest;
+}
+
+async function push(next) {
   try {
-    const host = new URL(url).hostname;
-    return host === "grok.com" || host === "www.grok.com";
+    const res = await chrome.runtime.sendMessage({ type: "gwa-push", ...next });
+    status.textContent = res && res.applied ? "Applied to this chat." : "Open a grok.com chat to apply.";
   } catch {
-    return false;
+    status.textContent = "Open a grok.com chat to apply.";
   }
 }
 
-async function push(enabled, width) {
-  const next = { enabled, width: clamp(width) };
-  await chrome.storage.local.set(next);
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab || !tab.id || !isGrok(tab.url || "")) {
-    status.textContent = "Open a grok.com chat to apply.";
-    return;
-  }
-  const message = { type: "gwa-apply", ...next };
-  try {
-    await chrome.tabs.sendMessage(tab.id, message);
-  } catch {
-    await chrome.scripting.insertCSS({ target: { tabId: tab.id }, files: ["content.css"] });
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
-    await chrome.tabs.sendMessage(tab.id, message);
-  }
-  status.textContent = "Applied to this chat.";
+function flush() {
+  if (!latest) return;
+  const next = latest;
+  clearTimeout(pushTimer);
+  pushTimer = 0;
+  push(next);
 }
 
 function queue(enabled, width) {
   const nextWidth = clamp(width);
   paint(enabled, nextWidth);
+  remember(enabled, nextWidth);
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => {
-    push(enabled, nextWidth);
-  }, 40);
+  pushTimer = setTimeout(flush, 16);
 }
 
 enabledInput.addEventListener("change", () => {
@@ -93,3 +88,5 @@ presets.forEach((button) => {
 chrome.storage.local.get(DEFAULTS, (stored) => {
   paint(stored.enabled !== false, clamp(stored.width ?? 100));
 });
+
+window.addEventListener("pagehide", flush);

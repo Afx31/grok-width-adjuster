@@ -1,3 +1,6 @@
+html[data-gwa="on"],
+html[data-gwa="on"] [data-chat-width],
+html[data-gwa="on"] [data-chat-width] *,
 html[data-gwa="on"] #grok-content-area,
 html[data-gwa="on"] #grok-content-area *,
 html[data-gwa="on"] .gwa-root,

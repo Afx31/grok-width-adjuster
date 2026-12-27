@@ -2,14 +2,16 @@
   if (globalThis.__gwaLoaded) return;
   globalThis.__gwaLoaded = true;
 
-  const DEFAULTS = { enabled: true, width: 100 };
   const MIN = 40;
   const MAX = 100;
 
   let state = { enabled: true, width: 100 };
+  let stamp = 0;
   let timer = 0;
   let applying = false;
+  let pending = false;
   const watched = new WeakSet();
+  const shells = new WeakSet();
   const ro = new ResizeObserver(() => schedule());
 
   function clamp(value) {
@@ -27,6 +29,35 @@
     const fallback = shell.getAttribute("data-gwa-token");
     if (fallback) return parseFloat(fallback) || 800;
     return 800;
+  }
+
+  function liveCss(px) {
+    let tag = document.getElementById("gwa-live");
+    if (!px) {
+      if (tag) tag.textContent = "";
+      return;
+    }
+    if (!tag) {
+      tag = document.createElement("style");
+      tag.id = "gwa-live";
+      (document.head || document.documentElement).appendChild(tag);
+    }
+    const rule =
+      'html[data-gwa="on"],html[data-gwa="on"] [data-chat-width],html[data-gwa="on"] [data-chat-width] *,html[data-gwa="on"] #grok-content-area,html[data-gwa="on"] #grok-content-area *,html[data-gwa="on"] .gwa-root,html[data-gwa="on"] .gwa-root *{--grok-page-max-width:' +
+      px +
+      "px !important;--gwa-px:" +
+      px +
+      "px !important}";
+    if (tag.textContent !== rule) tag.textContent = rule;
+  }
+
+  function watchShell(shell) {
+    if (shells.has(shell)) return;
+    shells.add(shell);
+    new MutationObserver(() => schedule()).observe(shell, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
   }
 
   function rememberToken() {
@@ -148,7 +179,7 @@
         centered &&
         !(px > 0 && near(cap, px, 4));
       const stuckLeft = atTarget && !centered && ratio < 0.985;
-      if (tokenCap || wideCap || stuckLeft || (el.hasAttribute("data-gwa-col") && atTarget)) {
+      if (tokenCap || wideCap || stuckLeft || el.hasAttribute("data-gwa-col")) {
         candidates.push(el);
       }
     }
@@ -203,15 +234,68 @@
     }
   }
 
+  function paintShell(px) {
+    const shell = document.querySelector("[data-chat-width]");
+    if (!shell) return;
+    watchShell(shell);
+    if (!px) {
+      if (shell.style.getPropertyValue("--grok-page-max-width")) shell.style.removeProperty("--grok-page-max-width");
+      if (shell.style.getPropertyValue("--gwa-px")) shell.style.removeProperty("--gwa-px");
+      return;
+    }
+    const next = px + "px";
+    if (shell.style.getPropertyValue("--gwa-px") !== next) shell.style.setProperty("--gwa-px", next);
+    if (
+      shell.style.getPropertyValue("--grok-page-max-width") !== next ||
+      shell.style.getPropertyPriority("--grok-page-max-width") !== "important"
+    ) {
+      shell.style.setProperty("--grok-page-max-width", next, "important");
+    }
+  }
+
+  function paintNow() {
+    rememberToken();
+    const doc = document.documentElement;
+    if (!state.enabled) {
+      doc.dataset.gwa = "off";
+      doc.style.removeProperty("--gwa-width");
+      doc.style.removeProperty("--gwa-px");
+      liveCss(0);
+      paintShell(0);
+      return false;
+    }
+    const areas = roots();
+    const pct = clamp(state.width);
+    const main = document.getElementById("grok-content-area");
+    let px = 0;
+    for (const area of areas) {
+      watch(area);
+      const inner = innerWidth(area);
+      if (inner < 80) continue;
+      const next = Math.max(1, Math.round((inner * pct) / 100));
+      area.style.setProperty("--gwa-px", next + "px");
+      if (area.id !== "grok-content-area") area.classList.add("gwa-root");
+      if (!px || area === main) px = next;
+    }
+    if (!px) return false;
+    doc.style.setProperty("--gwa-width", pct + "%");
+    doc.style.setProperty("--gwa-px", px + "px");
+    doc.dataset.gwa = "on";
+    liveCss(px);
+    paintShell(px);
+    return true;
+  }
+
   function apply() {
-    if (applying) return;
+    if (applying) {
+      pending = true;
+      return;
+    }
     applying = true;
+    pending = false;
     try {
-      rememberToken();
-      const doc = document.documentElement;
       if (!state.enabled) {
-        doc.dataset.gwa = "off";
-        doc.style.removeProperty("--gwa-width");
+        paintNow();
         clearMarks();
         document.querySelectorAll("#grok-content-area, .gwa-root").forEach((el) => {
           el.style.removeProperty("--gwa-px");
@@ -219,50 +303,57 @@
         });
         return;
       }
-      const areas = roots();
+      if (!paintNow()) return;
       const pct = clamp(state.width);
-      let ready = false;
-      for (const area of areas) {
-        watch(area);
-        const inner = innerWidth(area);
-        if (inner < 80) continue;
-        ready = true;
-        const px = Math.max(1, Math.round((inner * pct) / 100));
-        area.style.setProperty("--gwa-px", px + "px");
-        if (area.id !== "grok-content-area") area.classList.add("gwa-root");
-      }
-      if (!ready) return;
-      doc.style.setProperty("--gwa-width", pct + "%");
-      doc.dataset.gwa = "on";
       const token = tokenPx();
-      for (const area of areas) {
+      for (const area of roots()) {
         if (innerWidth(area) < 80) continue;
         markColumns(area, pct, token);
         markBubbles(area, token);
       }
     } finally {
       applying = false;
+      if (pending) {
+        pending = false;
+        apply();
+      }
     }
   }
 
   function schedule() {
-    if (applying) return;
     clearTimeout(timer);
     timer = setTimeout(apply, 80);
   }
 
+  function take(patch) {
+    if (!patch) return false;
+    if (patch.at != null && patch.at < stamp) return false;
+    if (patch.at != null) stamp = patch.at;
+    if (typeof patch.enabled === "boolean") state.enabled = patch.enabled;
+    if (patch.width != null) state.width = clamp(patch.width);
+    return true;
+  }
+
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
-    if (changes.enabled) state.enabled = changes.enabled.newValue !== false;
-    if (changes.width) state.width = clamp(changes.width.newValue);
-    apply();
+    if (!changes.enabled && !changes.width && !changes.at) return;
+    const patch = {};
+    if (changes.enabled) patch.enabled = changes.enabled.newValue !== false;
+    if (changes.width) patch.width = changes.width.newValue;
+    if (changes.at) patch.at = changes.at.newValue;
+    if (!take(patch)) return;
+    paintNow();
+    schedule();
   });
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || msg.type !== "gwa-apply") return;
-    if (typeof msg.enabled === "boolean") state.enabled = msg.enabled;
-    if (msg.width != null) state.width = clamp(msg.width);
-    apply();
+    if (!take(msg)) {
+      sendResponse({ ok: true, width: state.width, enabled: state.enabled, stale: true });
+      return;
+    }
+    paintNow();
+    schedule();
     sendResponse({ ok: true, width: state.width, enabled: state.enabled });
   });
 
@@ -273,9 +364,8 @@
     attributeFilter: ["data-chat-width"],
   });
 
-  chrome.storage.local.get(DEFAULTS, (stored) => {
-    state.enabled = stored.enabled !== false;
-    state.width = clamp(stored.width ?? 100);
+  chrome.storage.local.get({ enabled: true, width: 100, at: 0 }, (stored) => {
+    if (!take({ enabled: stored.enabled !== false, width: stored.width ?? 100, at: stored.at || 0 })) return;
     apply();
   });
 
