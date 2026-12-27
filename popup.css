@@ -104,6 +104,13 @@ button[aria-pressed="true"] {
   min-height: 16px;
 }
 
+.legal {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
 body[data-off="1"] #width,
 body[data-off="1"] .presets button {
   opacity: 0.45;

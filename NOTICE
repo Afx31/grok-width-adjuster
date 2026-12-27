@@ -1,0 +1,18 @@
+Grok Width Adjuster is an unofficial browser extension. It only changes how
+grok.com is laid out in the user's own browser so chat text is easier to read.
+It does not access accounts, read or upload chat content, or change Grok's
+servers or services.
+
+Grok, xAI, and related names and marks are trademarks of their respective
+owners. They are used here only to say what the extension works with. This
+project is not affiliated with, endorsed by, or sponsored by xAI, X Corp., or
+their affiliates.
+
+The source is released under the MIT License (see LICENSE) so anyone, including
+those trademark owners, may use, copy, and modify it.
+
+This software is provided "AS IS", without warranty of any kind. The authors
+are not liable for any claim or damages arising from its use.
+
+Privacy: the width setting is stored only on the device (chrome.storage.local).
+The extension does not collect, transmit, or sell personal data.

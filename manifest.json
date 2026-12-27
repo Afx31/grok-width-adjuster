@@ -1,25 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Grok Width Adjuster",
-  "version": "1.0.1",
-  "description": "Widen Grok chat and Grok reply sections from the center.",
+  "version": "1.0.0",
+  "description": "Unofficial. Widen Grok chat text from the center. Not affiliated with xAI.",
   "permissions": ["storage", "scripting", "activeTab"],
   "host_permissions": ["https://grok.com/*", "https://www.grok.com/*"],
   "action": {
     "default_title": "Grok chat width",
     "default_popup": "popup.html",
-    "default_icon": {
-      "16": "icons/icon16.png",
-      "32": "icons/icon32.png",
-      "48": "icons/icon48.png",
-      "128": "icons/icon128.png"
-    }
+    "default_icon": "icons/icon.png"
   },
   "icons": {
-    "16": "icons/icon16.png",
-    "32": "icons/icon32.png",
-    "48": "icons/icon48.png",
-    "128": "icons/icon128.png"
+    "128": "icons/icon.png"
   },
   "content_scripts": [
     {
