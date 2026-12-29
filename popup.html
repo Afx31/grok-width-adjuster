@@ -13,7 +13,10 @@
         <span id="switch-label">Enabled</span>
       </label>
     </header>
-    <p id="readout">100%</p>
+    <label class="readout">
+      <input id="percent" type="text" inputmode="numeric" maxlength="3" value="100" autocomplete="off" spellcheck="false" aria-label="Width percent" />
+      <span>%</span>
+    </label>
     <input id="width" type="range" min="40" max="100" step="1" value="100" aria-label="Chat width percent" />
     <div class="presets" role="group" aria-label="Width presets">
       <button type="button" data-width="70">70%</button>

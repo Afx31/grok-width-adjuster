@@ -9,7 +9,7 @@ Not affiliated with xAI. Grok is their trademark. The extension only changes lay
 1. Open `chrome://extensions` (or the equivalent in another Chromium browser).
 2. Turn on Developer mode.
 3. Load unpacked and pick this folder.
-4. Open a grok.com chat and use the toolbar popup: toggle, slider, or 70 / 80 / 90 / 100 presets.
+4. Open a grok.com chat and use the toolbar popup: toggle, type a percent, slider, or 70 / 80 / 90 / 100 presets.
 
 The open grok.com tab updates as you move the slider. Reload that tab only if you installed the extension while it was already open and the first change does not land.
 

@@ -5,7 +5,7 @@ const DEFAULTS = { enabled: true, width: 100 };
 const enabledInput = document.getElementById("enabled");
 const switchLabel = document.getElementById("switch-label");
 const widthInput = document.getElementById("width");
-const readout = document.getElementById("readout");
+const percentInput = document.getElementById("percent");
 const presets = document.querySelectorAll("[data-width]");
 
 let pushTimer = 0;
@@ -22,7 +22,8 @@ function paint(enabled, width) {
   switchLabel.textContent = enabled ? "Enabled" : "Disabled";
   widthInput.value = String(width);
   widthInput.disabled = !enabled;
-  readout.textContent = width + "%";
+  if (document.activeElement !== percentInput) percentInput.value = String(width);
+  percentInput.disabled = !enabled;
   document.body.dataset.off = enabled ? "0" : "1";
   presets.forEach((button) => {
     button.setAttribute("aria-pressed", button.dataset.width === String(width) ? "true" : "false");
@@ -64,6 +65,47 @@ enabledInput.addEventListener("change", () => {
 
 widthInput.addEventListener("input", () => {
   queue(true, widthInput.value);
+});
+
+function typedWidth() {
+  const raw = percentInput.value.trim().replace(/%/g, "");
+  const n = Math.round(Number(raw));
+  return Number.isFinite(n) ? n : null;
+}
+
+function applyTyped(commit) {
+  const n = typedWidth();
+  if (n === null) {
+    if (commit) paint(enabledInput.checked, clamp(widthInput.value));
+    return;
+  }
+  if (!commit && (n < MIN || n > MAX)) return;
+  queue(enabledInput.checked, n);
+}
+
+percentInput.addEventListener("focus", () => {
+  percentInput.select();
+});
+
+percentInput.addEventListener("input", () => {
+  const cleaned = percentInput.value.replace(/\D/g, "").slice(0, 3);
+  if (cleaned !== percentInput.value) percentInput.value = cleaned;
+  applyTyped(false);
+});
+
+percentInput.addEventListener("blur", () => {
+  applyTyped(true);
+});
+
+percentInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    percentInput.blur();
+  } else if (event.key === "Escape") {
+    event.preventDefault();
+    percentInput.value = widthInput.value;
+    percentInput.blur();
+  }
 });
 
 presets.forEach((button) => {
